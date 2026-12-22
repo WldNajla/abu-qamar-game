@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>طاولة الروليت</title>
+    <style>
+        * {
+            box-sizing: border-box
+        }
+
+        body {
+            margin: 0;
+            overflow: hidden;
+            background: #1d130e;
+            color: #f6e4be;
+            font: 600 16px Arial, sans-serif
+        }
+
+        button {
+            font: inherit;
+            cursor: pointer
+        }
+
+        #room {
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(ellipse at 50% 35%, #aa7848aa, transparent 55%), repeating-linear-gradient(90deg, #382317 0 6px, #573722 7px 150px, #29190f 152px 155px);
+            box-shadow: inset 0 0 170px #000
+        }
+
+        #hud {
+            position: fixed;
+            z-index: 10;
+            top: 18px;
+            left: 20px;
+            right: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            pointer-events: none;
+            text-shadow: 0 2px 4px #000
+        }
+
+        #hud>div {
+            background: #130d0bbd;
+            border-right: 3px solid #d5aa58;
+            padding: 10px 18px
+        }
+
+        #timer {
+            font: bold 30px Georgia;
+            color: #ffe7aa;
+            text-align: center
+        }
+
+        #camera {
+            position: absolute;
+            inset: 7% 0 10%;
+            display: grid;
+            place-items: center;
+            overflow: hidden;
+            perspective: 1400px
+        }
+
+        #scene {
+            width: min(94vw, 1500px);
+            aspect-ratio: 1.97;
+            position: relative;
+            direction: ltr;
+            transform: rotateX(9deg);
+            transition: transform 2s ease;
+            transform-origin: center
+        }
+
+        #scene.zoom {
+            transform: scale(1.65) translateX(27%) rotateX(5deg)
+        }
+
+        #table {
+            position: absolute;
+            inset: 0;
+            border: 22px solid #754626;
+            border-radius: 22% 9% 9% 22% / 48% 18% 18% 48%;
+            background: radial-gradient(ellipse at 45% 20%, #2c8961, #146345 65%, #0b3828);
+            box-shadow: 0 18px 0 #3c2111, 0 30px 35px #000b, inset 0 0 20px #041c14, 0 0 0 5px #c89b59;
+            overflow: hidden
+        }
+
+        #table:before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: repeating-linear-gradient(120deg, transparent 0 3px, #ffffff08 4px, transparent 5px 8px);
+            pointer-events: none
+        }
+
+        #rail {
+            position: absolute;
+            inset: 2%;
+            border: 4px solid #d8ad70;
+            border-radius: 20% 8% 8% 20% / 43% 16% 16% 43%;
+            box-shadow: inset 0 0 0 10px #58351e, 0 0 4px #ffe2a3;
+            pointer-events: none
+        }
+
+        #wheel {
+            position: absolute;
+            left: 3%;
+            top: 12%;
+            width: 31%;
+            aspect-ratio: 1;
+            border-radius: 50%;
+            background: radial-gradient(circle, #5b331d 0 56%, #c59a5c 58%, #f2d296 61%, #60361c 65%, #d4aa71 70%, #513019 73%, #22130c 76%);
+            box-shadow: 0 12px 20px #000b, inset 0 0 14px #fff8
+        }
+
+        #dial {
+            position: absolute;
+            inset: 16%;
+            border-radius: 50%;
+            border: 6px solid #b7925e;
+            box-shadow: 0 0 0 7px #463021, inset 0 0 12px #000;
+            overflow: hidden
+        }
+
+        #dial .num {
+            position: absolute;
+            color: #fff2cf;
+            font: bold clamp(8px, 1.1vw, 16px) Georgia;
+            text-shadow: 0 1px 2px #000;
+            z-index: 2;
+            transform-origin: center
+        }
+
+        #cone {
+            position: absolute;
+            inset: 25%;
+            border-radius: 50%;
+            border: 10px solid #d2ad70;
+            background: repeating-conic-gradient(from 8deg, #8d1114 0 28deg, #f76555 45deg, #78100f 59deg, #e7352e 60deg);
+            box-shadow: inset 0 0 18px #430603, 0 2px 5px #160b04;
+            z-index: 3
+        }
+
+        #cone:before {
+            content: "";
+            position: absolute;
+            inset: 38%;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 25%, #fff0bc, #bd8a47 55%, #65421e);
+            box-shadow: 0 2px 4px #000
+        }
+
+        #cone:after {
+            content: "";
+            position: absolute;
+            left: 6%;
+            right: 6%;
+            top: 47%;
+            height: 6%;
+            border-radius: 45%;
+            background: linear-gradient(#fff1bf, #ab7c37, #f9d791);
+            box-shadow: 0 2px 3px #000
+        }
+
+        #ball {
+            position: absolute;
+            width: 3.5%;
+            aspect-ratio: 1;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 24%, #fff, #d6d6cf 35%, #5b5b54 75%, #262721);
+            box-shadow: 1px 3px 4px #000b;
+            z-index: 6;
+            transform: translate(-50%, -50%)
+        }
+
+        #layout {
+            position: absolute;
+            left: 37%;
+            right: 3%;
+            top: 15%;
+            height: 68%;
+            display: grid;
+            grid-template-rows: 3fr .8fr .8fr;
+            gap: 0
+        }
+
+        #numbers {
+            display: grid;
+            grid-template-columns: 8% repeat(12, 1fr) 7%;
+            grid-template-rows: repeat(3, 1fr)
+        }
+
+        #dozens,
+        #outside {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr)
+        }
+
+        #outside {
+            grid-template-columns: repeat(6, 1fr)
+        }
+
+        .cell {
+            position: relative;
+            min-width: 0;
+            padding: 0;
+            border: 1px solid #caa36b;
+            background: transparent;
+            color: #e5ce9d;
+            font: bold clamp(12px, 1.55vw, 23px) Georgia;
+            text-shadow: 1px 2px 2px #302a15
+        }
+
+        .cell:hover {
+            background: #ffffde25;
+            outline: 3px solid #efdbb1;
+            outline-offset: -3px;
+            z-index: 4
+        }
+
+        .cell .oval {
+            display: grid;
+            place-items: center;
+            width: 82%;
+            height: 75%;
+            margin: auto;
+            border-radius: 50%;
+            background: #151816
+        }
+
+        .cell.red .oval {
+            background: #b73734
+        }
+
+        .cell.zero {
+            grid-row: 1/4;
+            color: #f7e4b7
+        }
+
+        .cell.mark {
+            font-size: clamp(11px, 1.3vw, 20px)
+        }
+
+        .chipmark {
+            position: absolute;
+            z-index: 5;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            width: clamp(20px, 2.7vw, 38px);
+            aspect-ratio: 1;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            color: #fff3d3;
+            font: bold 9px Arial;
+            background: radial-gradient(circle, #825b9c 0 46%, #e8d9b0 48% 55%, transparent 58%), repeating-conic-gradient(#e9dec0 0 15deg, #563b76 15deg 45deg);
+            box-shadow: 0 2px 4px #111
+        }
+
+        #controls {
+            position: fixed;
+            z-index: 10;
+            bottom: 14px;
+            left: 18px;
+            right: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            direction: rtl
+        }
+
+        #controls button {
+            border: 1px solid #aa8252;
+            color: #f7e7c6;
+            background: linear-gradient(#543825, #2f1d13);
+            border-radius: 6px;
+            padding: 9px 15px;
+            box-shadow: 0 3px 5px #0008
+        }
+
+        #controls button:hover {
+            filter: brightness(1.25)
+        }
+
+        #controls button:disabled {
+            opacity: .4;
+            cursor: default
+        }
+
+        #chips {
+            display: flex;
+            gap: 7px;
+            direction: ltr
+        }
+
+        #chips button {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            padding: 0;
+            border: 5px dashed #f6e6ba;
+            background: #704d82;
+            color: #fff2db;
+            font-size: 11px;
+            box-shadow: 0 3px 6px #000
+        }
+
+        #chips button.active {
+            outline: 3px solid #f7d96e;
+            transform: translateY(-4px)
+        }
+
+        #message {
+            position: fixed;
+            z-index: 12;
+            top: 15%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #24170de8;
+            border: 1px solid #d6b574;
+            padding: 10px 24px;
+            border-radius: 8px;
+            display: none;
+            text-align: center
+        }
+
+        #result {
+            position: fixed;
+            z-index: 11;
+            top: 12%;
+            left: 50%;
+            transform: translateX(-50%) rotate(45deg);
+            width: 58px;
+            height: 58px;
+            background: #ad3431;
+            display: none;
+            border: 3px solid #f3b39d;
+            box-shadow: 0 4px 15px #000
+        }
+
+        #result span {
+            display: block;
+            transform: rotate(-45deg);
+            text-align: center;
+            line-height: 52px;
+            font: bold 27px Georgia;
+            color: #fff
+        }
+    </style>
+</head>
+
+<body>
+    <div id="room"></div>
+    <div id="hud">
+        <div>الرصيد الافتراضي<br><b id="balance">10,000,000</b></div>
+        <div id="timer">—</div>
+        <div>إجمالي اللعب<br><b id="total">0</b></div>
+    </div>
+    <div id="camera">
+        <div id="scene">
+            <div id="table"></div>
+            <div id="rail"></div>
+            <div id="wheel">
+                <div id="dial">
+                    <div id="cone"></div>
+                </div>
+                <div id="ball"></div>
+            </div>
+            <div id="layout">
+                <div id="numbers"></div>
+                <div id="dozens"></div>
+                <div id="outside"></div>
+            </div>
+        </div>
+    </div>
+    <div id="result"><span></span></div>
+    <div id="message"></div>
+    <div id="controls"><button id="back">العودة للصالة</button><button id="clear">إلغاء الاختيارات</button>
+        <div id="chips"></div><button id="start">ابدأ الجولة</button><button id="next" hidden>جولة جديدة</button>
+    </div>
+    <script>
+        const $ = id => document.getElementById(id), reds = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]), order = [0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26], step = 360 / 37;
+        let bank = 10000000, denomination = 1000, bets = new Map(), phase = 'betting', timer = null, seconds = 20; const money = n => n.toLocaleString('en-US'); const short = n => n >= 1000 ? (n / 1000) + 'k' : String(n);
+        const stops = []; order.forEach((n, i) => { let a = i * step, mid = (i + .5) * step, c = n === 0 ? '#146844' : reds.has(n) ? '#aa2626' : '#171715'; stops.push('#b99260 ' + a + 'deg ' + (a + .45) + 'deg', c + ' ' + (a + .45) + 'deg ' + ((i + 1) * step) + 'deg'); let label = document.createElement('span'); label.className = 'num'; label.textContent = n; label.style.left = (50 + 43 * Math.sin(mid * Math.PI / 180)) + '%'; label.style.top = (50 - 43 * Math.cos(mid * Math.PI / 180)) + '%'; label.style.transform = 'translate(-50%,-50%) rotate(' + mid + 'deg)'; $('dial').appendChild(label) }); $('dial').style.background = 'conic-gradient(' + stops.join(',') + ')';
+        function update() { $('balance').textContent = money(bank); $('total').textContent = money([...bets.values()].reduce((s, b) => s + b.amount, 0)); $('timer').textContent = timer ? seconds + 's' : '—'; }
+        function startClock() { if (timer || phase !== 'betting') return; seconds = 20; update(); timer = setInterval(() => { seconds--; update(); if (seconds <= 0) spin() }, 1000); update() }
+        function place(b) { if (phase !== 'betting' || bank < denomination) return; bank -= denomination; if (!bets.has(b.key)) bets.set(b.key, { ...b, amount: 0 }); let item = bets.get(b.key); item.amount += denomination; let mark = b.el.querySelector('.chipmark'); if (!mark) { mark = document.createElement('span'); mark.className = 'chipmark'; b.el.appendChild(mark) } mark.textContent = short(item.amount); update(); startClock() }
+        function cell(parent, label, key, match, mult, cls, col, row) { let el = document.createElement('button'); el.className = 'cell ' + (cls || ''); el.type = 'button'; if (cls && cls.includes('number')) el.innerHTML = '<span class="oval">' + label + '</span>'; else el.textContent = label; if (col) el.style.gridColumn = col; if (row) el.style.gridRow = row; let b = { key, match, mult, el }; (window.onlineCells ||= new Map()).set(key, b); el.onclick = () => place(b); parent.appendChild(el); return el }
+        cell($('numbers'), '0', 'n0', n => n === 0, 36, 'zero', '1', '1 / 4'); for (let n = 1; n <= 36; n++) { cell($('numbers'), String(n), 'n' + n, x => x === n, 36, 'number ' + (reds.has(n) ? 'red' : ''), String(2 + Math.floor((n - 1) / 3)), String(3 - ((n - 1) % 3))) } for (let r = 1; r <= 3; r++) { let mod = 3 - r; cell($('numbers'), '2 to 1', 'col' + r, n => n > 0 && (n - 1) % 3 === mod, 3, 'mark', '14', String(r)) }
+        for (let i = 0; i < 3; i++)cell($('dozens'), ['1st 12', '2nd 12', '3rd 12'][i], 'doz' + i, n => n >= 1 + i * 12 && n <= 12 + i * 12, 3, 'mark');[['1–18', n => n >= 1 && n <= 18], ['Even', n => n > 0 && n % 2 === 0], ['◆', n => n > 0 && !reds.has(n)], ['🔴', n => reds.has(n)], ['Odd', n => n % 2 === 1], ['19–36', n => n >= 19 && n <= 36]].forEach(([label, match], i) => cell($('outside'), label, 'out' + i, match, 2, 'mark'));
+        [1000, 5000, 25000, 50000, 100000].forEach(v => { let b = document.createElement('button'); b.type = 'button'; b.textContent = short(v); if (v === denomination) b.className = 'active'; b.onclick = () => { denomination = v; document.querySelectorAll('#chips button').forEach(x => x.classList.remove('active')); b.classList.add('active') }; $('chips').appendChild(b) });
+        function cancelBets() { if (phase !== 'betting') return; bank += [...bets.values()].reduce((s, b) => s + b.amount, 0); bets.clear(); document.querySelectorAll('.chipmark').forEach(x => x.remove()); clearInterval(timer); timer = null; update() }
+        function ballAt(angle, r) { let a = angle * Math.PI / 180; $('ball').style.left = (50 + r * Math.sin(a)) + '%'; $('ball').style.top = (50 - r * Math.cos(a)) + '%' } ballAt(0, 43);
+        function spin() { if (phase !== 'betting' ) return; clearInterval(timer); timer = null; phase = 'spinning'; update(); $('scene').classList.add('zoom'); $('start').disabled = true; $('clear').disabled = true; $('back').disabled = true; let n = window.parent.casinoNet.state.tables[window.parent.casinoNet.tableIndex].result, index = order.indexOf(n), end = 360 * 8 - (index + .5) * step, begin = performance.now() - onlineElapsed(); function frame(now) { let t = Math.min(1, (now - begin) / 8000), ease = 1 - Math.pow(1 - t, 3), fall = Math.max(0, (t - .72) / .28); $('dial').style.transform = 'rotate(' + (end * ease) + 'deg)'; ballAt(-360 * 11 * (1 - Math.pow(1 - t, 2)), 43 - 14 * fall); if (t < 1) { requestAnimationFrame(frame); return } phase = 'finished'; let pay = [...bets.values()].reduce((s, b) => s + (b.match(n) ? b.amount * b.mult : 0), 0); bank = window.parent.casinoNet.state.balance; update(); $('result').style.background = n === 0 ? '#22774d' : reds.has(n) ? '#ad3431' : '#222'; $('result').querySelector('span').textContent = n; $('result').style.display = 'block'; $('message').style.top = 'auto'; $('message').style.bottom = '18%'; $('message').style.display = 'block'; $('message').textContent = 'النتيجة ' + n + ' | العائد الافتراضي ' + money(pay); $('next').hidden = false; $('back').disabled = false; if (parent !== window) parent.postMessage({ type: 'roulette-balance', balance: bank }, '*') } requestAnimationFrame(frame) }
+        function resetRound() { clearInterval(timer); timer = null; bets.clear(); document.querySelectorAll('.chipmark').forEach(x => x.remove()); phase = 'betting'; $('scene').classList.remove('zoom'); $('result').style.display = 'none'; $('message').style.display = 'none'; $('dial').style.transform = 'rotate(0deg)'; ballAt(0, 43); $('next').hidden = true; $('start').disabled = false; $('clear').disabled = false; $('back').disabled = false; update() }
+        $('start').onclick = spin; $('clear').onclick = cancelBets; $('next').onclick = resetRound; $('back').onclick = () => { if (phase === 'spinning') return; if (phase === 'betting') cancelBets(); if (parent !== window) parent.postMessage({ type: 'roulette-close', balance: bank }, '*'); else { $('message').style.display = 'block'; $('message').textContent = 'افتح الطاولة من الصالة للعودة إليها' } }; window.addEventListener('keydown', e => { if (e.key === 'Escape') $('back').click() }); window.addEventListener('message', e => { if (e.source === parent && e.data && e.data.type === 'roulette-open') { if (phase === 'finished') resetRound(); if (Number.isFinite(e.data.balance) && !bets.size) bank = e.data.balance; update() } }); update();
+    function onlineElapsed(){const net=parent.casinoNet,t=net.state.tables[net.tableIndex];return t.phase==='spin'?Math.max(0,Math.min(8000,8000-(t.deadline-net.serverNow()))):8000}
+    function specFor(k){if(k.startsWith('n'))return {kind:'number',value:Number(k.slice(1))};if(k.startsWith('doz'))return {kind:'dozen',value:Number(k.slice(3))+1};if(k.startsWith('col'))return {kind:'column',value:4-Number(k.slice(3))};return {kind:['low','even','black','red','odd','high'][Number(k.slice(3))]}}
+function keyFor(b){if(b.kind==='number')return 'n'+b.value;if(b.kind==='dozen')return 'doz'+(b.value-1);if(b.kind==='column')return 'col'+(4-b.value);return 'out'+['low','even','black','red','odd','high'].indexOf(b.kind)}
+let onlineContext='',onlineSignature='',spunContext='',onlineBusy=false;
+function drawOnlineBets(s,t){bets.clear();document.querySelectorAll('.chipmark').forEach(x=>x.remove());const totals=new Map();for(const b of t.bets){const k=keyFor(b),cell=window.onlineCells.get(k);if(!cell)continue;totals.set(k,(totals.get(k)||0)+b.amount);if(b.player===s.id){if(!bets.has(k))bets.set(k,{...cell,amount:0});bets.get(k).amount+=b.amount}}for(const [k,amount] of totals){const marker=document.createElement('span');marker.className='chipmark';marker.textContent=short(amount);marker.title='مجموع اللاعبين';window.onlineCells.get(k).el.appendChild(marker)}update()}
+function syncOnline(){const net=parent.casinoNet;if(!net||!net.state||net.tableIndex<0||!window.frameElement||window.frameElement.style.display==='none')return;const s=net.state,t=s.tables[net.tableIndex];if(!t)return;const context=net.tableIndex+':'+t.round;if(context!==onlineContext){resetRound();onlineContext=context;onlineSignature='';spunContext=''}const signature=JSON.stringify(t.bets);if(signature!==onlineSignature){drawOnlineBets(s,t);onlineSignature=signature}bank=s.balance;update();$('timer').textContent=net.connected&&t.phase==='betting'?Math.max(0,Math.ceil((t.deadline-net.serverNow())/1000))+'s':'--';$('start').style.display='none';$('clear').style.display='none';$('next').hidden=true;if(net.connected&&t.phase!=='betting'&&Number.isInteger(t.result)&&spunContext!==context){spunContext=context;spin()}}
+place=async b=>{const net=parent.casinoNet,t=net?.state?.tables[net.tableIndex];if(!net?.connected||!t||t.phase!=='betting'||net.serverNow()>=t.deadline||onlineBusy)return;onlineBusy=true;try{await net.bet({...specFor(b.key),amount:denomination});$('message').style.display='none';syncOnline()}catch(e){$('message').style.display='block';$('message').textContent='تعذّر تسجيل الاختيار، تأكد من الاتصال والرصيد'}finally{onlineBusy=false}};
+$('back').onclick=()=>{if(phase==='spinning')return;parent.postMessage({type:'roulette-close',balance:parent.casinoNet.state.balance},'*')};window.addEventListener('message',e=>{if(e.source===parent&&e.data?.type==='roulette-open'){onlineContext='';onlineSignature='';spunContext=''}});setInterval(syncOnline,200);
+</script>
+</body>
+
+</html>
